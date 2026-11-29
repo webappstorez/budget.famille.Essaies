@@ -1514,6 +1514,11 @@ function renderRegOut(R){
   setH('rev-banner',ry!==Y-1?`<ul class="alerts" style="margin-top:12px"><li class="warn"><span>Les revenus saisis sont ceux de ${ry}. Saisissez les revenus ${Y-1} déclarés, puis <button class="btn small" data-act="revDone">Confirmer les revenus ${Y-1}</button></span></li></ul>`:'');
 }
 
+function nextVir(R,x){
+  const Y=state.year,v=state.suivi[x.m.id]||[];
+  for(let idx=R.start;idx<=yStart(Y)+11;idx++){const j=idx-yStart(Y);if(blank(v[j]))return {idx,amt:x.dueM[j]}}
+  return null;
+}
 function renderSyn(R){
   const first=t=>R.mem.map(x=>monthCc(x,R,t)+monthReg(x,R,t));
   const seg=R.mem.map((x,i)=>`<div class="seg" data-tipid="syn:pct:${i}" style="flex:${Math.max(x.pct,0.001)} 1 0;background:${cvar(i)}"><span class="nm">${esc(x.m.name)}</span><span class="pc">${pc(x.pct)}</span></div>`).join('');
@@ -1563,10 +1568,14 @@ function renderSyn(R){
     return `<tr><td><span class="dot" style="background:${cvar(i)}"></span> ${esc(x.m.name)}</td><td data-tipid="owed:${i}"><b>${eur0(R.owed[i])}</b></td><td>${R.overdue[i]>0.005?`<span class="chip bad">${eur0(R.overdue[i])}</span>`:'—'}</td>
     <td style="text-align:left">${nx?`${fdate(nx.date)} (${nx.days<0?'dépassée':nx.days===0?'aujourd’hui':'dans '+nx.days+' j'}) : ${eur0(nx.amt)}, ${esc(nx.label)}`:'—'}</td></tr>`}).join('');
   const fa=document.activeElement,keepOld=!!(fa&&fa.closest&&fa.closest('#syn-keep')&&$syn.contains(fa)); // l’input en cours de saisie n’est pas reconstruit (le curseur reste en place)
+  const nextBlock=`<h3 style="margin:16px 0 8px">Prochain montant à virer par chacun</h3>
+      <div style="display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(210px,1fr))">${R.mem.map((x,i)=>{const nv=nextVir(R,x);
+        return `<div style="border-left:4px solid ${cvar(i)};padding:8px 12px;background:var(--surface-2);border-radius:10px"><div><b>${esc(x.m.name)}</b> <span class="muted">· part ${pc(x.pct)}</span></div>${nv?`<div style="font-size:1.35rem;font-weight:700;margin:2px 0">${eur2(nv.amt)}</div><div class="small muted">à virer avant le ${virDeadline(nv.idx).txt} (${virWhen(nv.idx)})<br>pour les charges de ${idxLabel(nv.idx)}</div>`:`<div class="small muted" style="margin-top:4px">Tous les versements du budget en cours sont saisis.</div>`}</div>`}).join('')}</div>`;
   const synHtml=`<div class="stack">
     <div class="card hero"><h2>Part de chacun en ${state.year}</h2>
       <p>Budget du 1er mai ${state.year} au 1er mai ${state.year+1}, selon les revenus déclarés en ${state.year-1}, après déductions.</p>
       <div class="split" role="img" aria-label="Répartition des cotisations">${seg}</div>
+      ${nextBlock}
       <div class="kpis">
         <div class="kpi"><b>${eur0(R.T)}</b><span data-tipid="def:cc">charges mensuelles récurrentes par an</span></div>
         <div class="kpi"><b>${eur0(R.T/12)}</b><span>par mois en moyenne</span></div>
@@ -2581,7 +2590,7 @@ document.addEventListener('submit',async e=>{
     const u=findUser(pseudo);
     const ok=u&&(await pbkdf2(pw,u.salt))===u.hash;
     if(!ok){await sleep(700);addLog('Échec de connexion avec '+(MAIL_RE.test(pseudo)?'une adresse e-mail':'le pseudo « '+pseudo+' »'),{u:'—'});$('g-msg').textContent='Pseudo ou mot de passe incorrect.';return}
-    me=u.pseudo;try{localStorage.setItem('cf-last-user',u.pseudo)}catch(e){}addLog('Connexion');save();enter();return;
+    me=u.pseudo;try{localStorage.setItem('cf-last-user',u.pseudo)}catch(e){}addLog('Connexion');save();curTab='syn';try{sessionStorage.setItem('cf-tab','syn')}catch(e){}enter();return;
   }
   if(f.id==='f-addmember'){
     const name=$('am-name').value.trim(),pw=$('am-pw').value,mail=$('am-mail').value.trim(),msg=t=>{$('am-msg').textContent=t};
