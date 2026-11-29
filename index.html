@@ -234,6 +234,7 @@ table.grid th.stk1{z-index:4}
 #p-cc table.grid th:nth-child(1),#p-cc table.grid th:nth-child(2){z-index:4}
 #p-cc table.grid td:nth-child(n+3) .in{min-width:78px}
 .sv1>td{border-top:2px solid var(--line)}.svnote{display:block;font-size:.7rem;font-weight:400;opacity:.85;line-height:1.2}
+.svfor{display:block;font-size:.62rem;font-weight:400;line-height:1.15;margin-top:2px;opacity:.78;white-space:normal}
 .svl{white-space:nowrap;color:var(--muted);font-size:.82rem}table.grid td.svc{text-align:right;font-variant-numeric:tabular-nums;font-size:.86rem;white-space:nowrap}table.grid th.now,table.grid td.now{background:var(--info-bg)}
 :root{--v1:#2a78d6;--v2:#eb6834;--v3:#1baf7a;--vgrid:#e3e8ef;--vneu:#b6c0cd}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--v1:#3987e5;--v2:#d95926;--v3:#199e70;--vgrid:#2c3749;--vneu:#55637a}}
@@ -930,6 +931,7 @@ function renderNC(){
 }
 function renderSuivi(){
   const Y=state.year,nowJ=NOW_IDX-yStart(Y);
+  const vlab=ci=>`${idxLabel(ci-1)}<small class="svfor">(pour les charges de ${idxLabel(ci)})</small>`;
   const D='<span class="muted">—</span>',pre4=h=>[0,1,2,3].map(()=>`<td class="svc pre">${h}</td>`).join(''),preI=(pf,id)=>[0,1,2,3].map(k=>`<td class="svc pre" id="${pf}-${id}-p${k}">${D}</td>`).join('');
   const bound=(id,k)=>{const real=k<nowJ||!blank((state.suivi[id]||[])[k]);return {real,path:real?`suivi.${id}.${k}`:`est.${id}.${k}`,miss:real&&blank((state.suivi[id]||[])[k])}};
   const rows=state.members.map((m,i)=>`<tr class="sv1"><td rowspan="7" class="stk1"><span class="dot" style="background:${cvar(i)}"></span> ${esc(m.name)}</td><td class="svl stk2"><b>À virer</b></td>
@@ -952,15 +954,15 @@ function renderSuivi(){
     <p>Janvier à décembre ${Y}. Mois <b>écoulés</b> : montant <b>réel</b> à saisir. Mois <b>à venir</b> : montant <b>estimé</b> par l’outil, modifiable à la main. Un mois devient « réel » dès qu’il est écoulé.</p>
     <details class="fold" style="margin-top:6px"><summary>Règles de calcul et de saisie</summary>
       <ul class="small muted" style="margin:6px 0 0;padding-left:1.1rem;display:grid;gap:4px">
-        <li>Le versement d’un mois est attendu à la fin du mois précédent : saisissez-le dans la colonne du mois couvert.</li>
+        <li>Chaque colonne porte le mois du <b>versement</b> (fait en fin de mois) et, en petit, le mois de charges qu’il couvre : « nov. 2026 (pour les charges de déc. 2026) » se verse fin novembre pour payer les charges de décembre.</li>
         <li>Les mois à venir portent le montant à payer calculé par l’outil ; vous pouvez le conserver ou le modifier si des charges supplémentaires arrivent en cours de mois.</li>
         <li>Les charges mensuelles récurrentes et les virements dus courent de janvier à décembre. Seuls les taux de cotisation et les revenus retenus changent au 1er mai : janvier à avril ${Y} utilisent les taux du budget précédent, mai ${Y} à avril ${Y+1} ceux du budget en cours.</li>
         <li>Le montant à virer est la cotisation aux charges mensuelles récurrentes du mois (charges du mois × part), plus la régularisation lissée.</li></ul></details>
     <div style="margin-top:10px;display:flex;gap:10px;flex-wrap:wrap;align-items:center"><button class="btn" data-act="acceptEst" id="btn-accept" title="Les mois écoulés sans montant réel prennent leur montant estimé">Valider les estimés des mois écoulés comme réels</button><span class="small muted" id="sv-legend"><span class="chip ok">Réel</span> montant versé saisi · <span class="chip info">Estimé</span> calcul de l’outil ou valeur modifiée à la main (bouton « ✓ versé » pour le passer en réel) · <span class="chip warn">À saisir</span> mois écoulé sans montant réel</span></div>
     <div id="sv-alert" style="margin-top:10px"></div>
     <div class="tw" style="margin-top:10px"><table class="grid"><thead>
-      <tr><th class="stk1"></th><th class="stk2"></th><th colspan="12" class="calhd" style="text-align:center">Année civile ${Y} <small class="muted">· comparée aux revenus déclarés au 1er mai ${Y+1}</small></th><th colspan="4" class="calhd" style="text-align:center">Début ${Y+1}</th><th></th></tr>
-      <tr><th class="stk1">Membre</th><th class="stk2"></th>${[0,1,2,3].map(k=>`<th class="pre">${MONTHS[k]} ${Y}</th>`).join('')}${BM.map((_,j)=>`<th id="sv-h-${j}"${j===8?' class="cut"':''}>${mLab(Y,j)}</th>`).join('')}<th>Total</th></tr>
+      <tr><th class="stk1"></th><th class="stk2"></th><th colspan="12" class="calhd" style="text-align:center">Charges de l’année civile ${Y} <small class="muted">· versements de déc. ${Y-1} à nov. ${Y} · comparés aux revenus déclarés au 1er mai ${Y+1}</small></th><th colspan="4" class="calhd" style="text-align:center">Charges de début ${Y+1}</th><th></th></tr>
+      <tr><th class="stk1">Membre</th><th class="stk2"></th>${[0,1,2,3].map(k=>`<th class="pre">${vlab(Y*12+k)}</th>`).join('')}${BM.map((_,j)=>`<th id="sv-h-${j}"${j===8?' class="cut"':''}>${vlab(yStart(Y)+j)}</th>`).join('')}<th>Total</th></tr>
       <tr><th class="stk1"></th><th class="stk2"></th>${[0,1,2,3].map(k=>`<th class="pre" id="sv-s0-${k}"></th>`).join('')}${BM.map((_,j)=>`<th id="sv-s-${j}"></th>`).join('')}<th></th></tr>
       </thead><tbody>${rows}</tbody></table></div></div>
     <div class="card"><h3>Année civile ${Y} : réel et estimé</h3><div id="sv-cal"></div></div>
@@ -1346,7 +1348,7 @@ function renderSim(R){
 
 function renderSuiviOut(R){
   const Y=state.year,nowJ=NOW_IDX-yStart(Y),D0='<span class="muted">—</span>';
-  for(let j=0;j<12;j++){const h=$('sv-h-'+j);if(h)h.classList.toggle('now',j===nowJ)}
+  for(let j=0;j<12;j++){const h=$('sv-h-'+j);if(h)h.classList.toggle('now',j===nowJ+1)}
   {let tc=0,tp=0,tn=0,tk=0;
   R.cover.forEach(c=>{const j=c.j,vj=sum(R.mem.map(x=>x.dueM[j]));tc+=c.cc;tp+=c.paid;tn+=vj;tk+=c.nc;
     setH('sv-fc-'+j,eur2(c.cc));setH('sv-fn-'+j,eur2(vj));
@@ -1412,7 +1414,7 @@ function renderSuiviOut(R){
       setH(`sv-d-${x.m.id}-${j}`,`<span data-tipid="svdue:${i}:${j}">${eur2(due)}</span>`);
       const pre=yStart(Y)+j<R.start;
       setH(`sv-dc-${x.m.id}-${j}`,eur2(x.ccByMonth[BM[j]]));setH(`sv-dr-${x.m.id}-${j}`,Math.abs(x.regMonth)>0.005?sgn(x.regMonth):`<span class="muted">${eur2(0)}</span>`);
-      const c=document.getElementById(`sv-d-${x.m.id}-${j}`);if(c)c.classList.toggle('now',j===nowJ);
+      const c=document.getElementById(`sv-d-${x.m.id}-${j}`);if(c)c.classList.toggle('now',j===nowJ+1);
     }
     setH('sv-ct-'+x.m.id,`<b>${x.cumLast>=0?'+':'−'}${eur2(Math.abs(x.cumLast))}</b>`);
     setH('sv-dct-'+x.m.id,`<b>${eur2(sum(BM.map(k=>x.ccByMonth[k])))}</b>`);setH('sv-drt-'+x.m.id,`<b>${eur2(x.regMonth*12)}</b>`);
