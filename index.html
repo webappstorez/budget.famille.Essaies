@@ -293,6 +293,7 @@ ul.ins{margin:0;padding-left:1.1rem;display:grid;gap:5px;font-size:.92rem}
   <section class="panel" id="p-suivi" role="tabpanel" hidden></section>
   <section class="panel" id="p-reg" role="tabpanel" hidden></section>
   <section class="panel" id="p-stats" role="tabpanel" hidden></section>
+  <section class="panel" id="p-profils" role="tabpanel" hidden></section>
   <section class="panel" id="p-hist" role="tabpanel" hidden></section>
   <section class="panel" id="p-regles" role="tabpanel" hidden></section>
 </div></main>
@@ -717,7 +718,7 @@ const IN=(path,o={})=>{
 const frow=(label,inner,hint)=>`<div class="frow"><label>${label}${hint?`<span class="small muted" style="display:block">${hint}</span>`:''}</label><div>${inner}</div></div>`;
 
 function renderTabs(){
-  const T=[['syn','Synthèse'],['suivi','Suivi versements mensuels'],['cc','Charges mensuelles récurrentes'],['nc','Suivi versements autres charges'],['rev','Revenus N-1'],['reg','Régularisation'],['stats','Statistiques'],['hist','Historique et accès'],['regles','Comment ça marche']];
+  const T=[['syn','Synthèse'],['suivi','Suivi versements mensuels'],['cc','Charges mensuelles récurrentes'],['nc','Suivi versements autres charges'],['rev','Revenus N-1'],['reg','Régularisation'],['stats','Statistiques'],['profils','Paramètres Profils'],['hist','Historique et accès'],['regles','Comment ça marche']];
   $tabs.innerHTML=T.map(([k,l])=>`<button role="tab" data-tab="${k}" aria-selected="${k===curTab}">${l}</button>`).join('');
 }
 function showTab(k){
@@ -727,6 +728,7 @@ function showTab(k){
   if(k==='stats')renderStats();
   if(k==='regles')refreshGuide();
   if(k==='hist')renderHist();
+  if(k==='profils')renderProfils();
 }
 
 function renderRev(){
@@ -776,12 +778,7 @@ function renderRev(){
       <div class="grid3" style="margin-top:10px">
         ${frow('Parts fiscales du foyer',IN('rules.parts',{ph:'3'}),'Couple + 2 enfants = 3 parts. Sert à estimer l’impôt et donc le net')}
       </div>
-      <p class="small muted">Chaque membre a son propre profil de connexion : toute modification est inscrite à son nom dans l’historique.</p>
-      ${state.members.length<6?`<form id="f-addmember" class="uform" style="margin-top:12px;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));align-items:end">
-        <label>Nouveau membre<input class="in" id="am-name" required maxlength="30" autocomplete="off"></label>
-        <label>Mot de passe de son profil<input class="in" id="am-pw" type="password" required minlength="4" autocomplete="new-password"></label>
-        <div><button class="btn primary" type="submit">Ajouter le membre</button></div></form>
-        <div id="am-msg" class="small" style="color:var(--bad);min-height:1.2em" role="alert"></div>`:'<p class="small muted">6 membres au maximum.</p>'}</div>
+      <p class="small muted">Pour ajouter un membre ou gérer les profils (e-mails, mots de passe), ouvrez <button type="button" class="advgo" data-tab="profils">Paramètres Profils →</button></p></div>
     ${valCard}
     <div class="grid2">${cards}</div></div>`;
 }
@@ -1073,7 +1070,8 @@ function refreshGuide(){
       <tr><td>Projets,  reste à garder sur le compte et capacité de chacun, alerte et rappel iPhone de chaque échéance</td><td>${go('nc','Suivi versements autres charges')}</td></tr>
       <tr><td>Montants réellement versés</td><td>${go('suivi','Suivi versements mensuels')}</td></tr>
       <tr><td>Année 0, déclaration des revenus, clôture de l’année</td><td>${go('reg','Régularisation')}</td></tr>
-      <tr><td>Profils, mots de passe, historique des versions</td><td>${go('hist','Historique et accès')}</td></tr>
+      <tr><td>Profils, e-mails, mots de passe</td><td>${go('profils','Paramètres Profils')}</td></tr>
+      <tr><td>Historique des versions, synchronisation Firebase</td><td>${go('hist','Historique et accès')}</td></tr>
     </tbody></table></div>
   </div>
 
@@ -1666,7 +1664,7 @@ function logChange(path,o,n){
 /* ============ Événements ============ */
 let curTab='syn';try{curTab=sessionStorage.getItem('cf-tab')||'syn'}catch(e){}
 if(curTab==='journal')curTab='hist';
-const $tabs=$('tabs'),$syn=$('p-syn'),$rev=$('p-rev'),$cc=$('p-cc'),$nc=$('p-nc'),$suivi=$('p-suivi'),$reg=$('p-reg'),$hist=$('p-hist'),$regles=$('p-regles'),$gate=$('gate');
+const $tabs=$('tabs'),$syn=$('p-syn'),$rev=$('p-rev'),$cc=$('p-cc'),$nc=$('p-nc'),$suivi=$('p-suivi'),$reg=$('p-reg'),$hist=$('p-hist'),$profils=$('p-profils'),$regles=$('p-regles'),$gate=$('gate');
 let raf=0;const touch=()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{refresh();save()})};
 function renderAll(){
   state.members.forEach(m=>{if(!state.suivi[m.id])state.suivi[m.id]=Array(12).fill('');
@@ -1674,7 +1672,7 @@ function renderAll(){
     if(!state.janApr)state.janApr={year:state.year,m:{},nc:{},applied:{}};if(!state.janApr.m)state.janApr.m={};
     if(!Array.isArray(state.janApr.m[m.id]))state.janApr.m[m.id]=['','','',''];if(!state.janApr.applied)state.janApr.applied={}});
   ensureRevNext();$('yearInput').value=state.year;
-  renderTabs();renderRev();renderCC();renderNC();renderSuivi();renderReg();renderHist();renderRegles();refresh();
+  renderTabs();renderRev();renderCC();renderNC();renderSuivi();renderReg();renderHist();renderProfils();renderRegles();refresh();
   document.querySelectorAll('.panel').forEach(p=>p.hidden=p.id!=='p-'+curTab);
   if(curTab==='stats')renderStats();
 }
@@ -2206,6 +2204,7 @@ function verPush(e){
   state.versions.push(e);
   while(state.versions.length>VER_MAX)state.versions.shift();
   if(curTab==='hist')renderHist();
+  if(curTab==='profils')renderProfils();
 }
 function recordVersion(before,label){
   if(!me)return;
@@ -2278,7 +2277,6 @@ function renderHist(){
       shown.map(r=>{const e=r.e;return `<tr${e.file?' class="hsave"':''}><td class="t">${fdt(e.t)}</td><td><b>${esc(e.u)}</b></td><td>${file[r.k]?esc(file[r.k]):'<span class="muted">non enregistré</span>'}</td><td>${esc(e.a)}${e.big?` <span class="muted small">(${e.big} valeurs modifiées)</span>`:''}</td><td>${lines(e,'o')}</td><td>${lines(e,'n')}</td><td style="white-space:nowrap">${btn(r)}</td></tr>`}).join('')}</tbody></table></div>
     <p class="small muted" style="margin-top:8px">${rows.length} ligne(s)${rows.length>shown.length?` : ${shown.length} affichées. <button class="btn small" data-act="histAll">Tout afficher</button>`:''}. Seules les ${VER_MAX} dernières modifications sont conservées.</p>`:'<p class="muted">Aucune modification enregistrée pour le moment.</p>'}
   </div>
-  ${profilsHtml()}
   ${cloudHtml()}</div>`;
 }
 const pend={};
@@ -2307,7 +2305,44 @@ document.addEventListener('change',e=>{
 });
 
 const DEFAULT_PW='1234';
-async function mkUser(pseudo,pw,mid,by){const salt=newSalt();return {pseudo,salt,hash:await pbkdf2(pw,salt),created:new Date().toISOString(),by,m:mid}}
+/* ===== Mot de passe oublié ===== */
+// Envoi d’e-mails via EmailJS (service gratuit, clé publique : n’est pas un secret). À remplir une fois (voir les explications fournies).
+const EMAILJS_CFG={service:'service_2ogca6s',template:'template_1ka5ycn',key:'YcItg47K4SwYGJMX6'};
+const MAIL_RE=/^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+const maskMail=m=>{const [a,b]=String(m).split('@');return (a||'').slice(0,1)+'***@'+(b||'')};
+function tempPw(){const A='abcdefghjkmnpqrstuvwxyz23456789',r=crypto.getRandomValues(new Uint8Array(10));return Array.from(r,x=>A[x%A.length]).join('')}
+async function sendMail(to,name,pw){
+  const r=await fetch('https://api.emailjs.com/api/v1.0/email/send',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({service_id:EMAILJS_CFG.service,template_id:EMAILJS_CFG.template,user_id:EMAILJS_CFG.key,template_params:{to_email:to,to_name:name,temp_password:pw,app_name:'Cotisations famille'}})});
+  if(!r.ok)throw new Error(await r.text());
+}
+let lastForgot=0;
+async function forgotPw(){
+  const msg=t=>{const el=$('g-msg');if(el)el.textContent=t};
+  if(!hasCrypto)return;
+  const pseudo=((($('g-user')||{}).value)||'').trim();
+  if(!pseudo)return msg('Touchez d’abord votre profil (ou saisissez votre nom), puis « Mot de passe oublié ? ».');
+  const u=state.users.find(x=>x.pseudo.toLowerCase()===pseudo.toLowerCase());
+  if(!u||!u.email)return msg('Aucun e-mail enregistré pour ce profil : demandez à un autre membre de remettre votre mot de passe à '+DEFAULT_PW+' (onglet Paramètres Profils).');
+  if(!EMAILJS_CFG.service||!EMAILJS_CFG.template||!EMAILJS_CFG.key)return msg('L’envoi d’e-mails n’est pas encore configuré : demandez à un autre membre de remettre votre mot de passe à '+DEFAULT_PW+' (onglet Paramètres Profils).');
+  if(Date.now()-lastForgot<60000)return msg('Patientez une minute avant de redemander un e-mail.');
+  lastForgot=Date.now();msg('Envoi en cours…');
+  const pw=tempPw();
+  try{await sendMail(u.email,u.pseudo,pw)}catch(e){return msg('Envoi impossible pour le moment. Réessayez plus tard.')}
+  u.salt=newSalt();u.hash=await pbkdf2(pw,u.salt);u.temp=true;
+  addLog(`Mot de passe oublié : mot de passe provisoire envoyé par e-mail au profil « ${u.pseudo} »`,{u:'—'});save();
+  msg('Un mot de passe provisoire vient d’être envoyé à '+maskMail(u.email)+'. Vous pourrez le changer après connexion.');
+}
+async function forgotFamily(){
+  const msg=t=>{const el=$('gc-msg');if(el)el.textContent=t};
+  const mail=((($('gc-mail')||{}).value)||'').trim();
+  if(!MAIL_RE.test(mail))return msg('Saisissez d’abord l’e-mail de la famille dans le champ ci-dessus.');
+  msg('Envoi en cours…');
+  try{const api=await (window.__cloudApi||firebaseApi)(cloud.cfg||FB_DEFAULT_CFG);await api.sendReset(mail);
+    msg('Si cet e-mail correspond à la connexion famille, un message de réinitialisation vient d’être envoyé (vérifiez aussi les courriers indésirables).')}
+  catch(e){msg(/too-many-requests/.test(String(e&&(e.code||e.message)))?'Trop de demandes : réessayez dans quelques minutes.':'Envoi impossible pour le moment.')}
+}
+async function mkUser(pseudo,pw,mid,by,email){const salt=newSalt();return {pseudo,salt,hash:await pbkdf2(pw,salt),created:new Date().toISOString(),by,m:mid,email:email||''}}
 const userOf=m=>state.users.find(u=>u.m===m.id)||state.users.find(u=>!u.m&&u.pseudo.toLowerCase()===m.name.toLowerCase());
 const newMember=(id,name)=>({id,name,sal:0,tauxSal:15.2,dedAuto:true,ded:0,autres:0,bnc:0,abatAuto:true,abat:0,nonoff:'',plafond:'',plafondDebut:'',plafondFin:'',capOverride:'',capPct:'',minKeep:'',netOverride:'',deds:[]});
 async function ensureAccounts(){
@@ -2332,8 +2367,9 @@ function syncPseudo(mi){
 async function checkDefaultPw(){
   const box=$('pwwarn');if(!box||!hasCrypto)return;
   const u=state.users.find(x=>x.pseudo===me);
-  box.innerHTML=u&&(await pbkdf2(DEFAULT_PW,u.salt))===u.hash
-    ?`<ul class="alerts" style="margin-bottom:16px"><li class="warn"><span>Votre mot de passe est encore le mot de passe par défaut (${DEFAULT_PW}). <button class="btn small" data-act="goPw">Le changer</button></span></li></ul>`:'';
+  const isDef=u&&(await pbkdf2(DEFAULT_PW,u.salt))===u.hash;
+  box.innerHTML=u&&(isDef||u.temp)
+    ?`<ul class="alerts" style="margin-bottom:16px"><li class="warn"><span>${isDef?`Votre mot de passe est encore le mot de passe par défaut (${DEFAULT_PW}).`:'Votre mot de passe est provisoire (reçu par e-mail).'} <button class="btn small" data-act="goPw">Le changer</button></span></li></ul>`:'';
 }
 const cloudGateNeeded=()=>!(cloud.cfg&&(cloud.ok||cloud.status==='offline'||cloud.status==='wait'));
 function renderGateCloud(msg=''){
@@ -2344,6 +2380,7 @@ function renderGateCloud(msg=''){
       <label>Mot de passe de la famille<input class="in" id="gc-pw" type="password" autocomplete="current-password" required></label>
       <div id="gc-msg" class="gmsg" role="alert">${esc(msg||cloud.err||'')}</div>
       <button class="btn primary" type="submit">Se connecter à la base</button>
+      <button class="btn small" type="button" data-act="forgotFamily">Mot de passe oublié ?</button>
     </form></div>`;
   const u=$('gc-mail');if(u&&!u.value)u.focus();else if($('gc-pw'))$('gc-pw').focus();
 }
@@ -2358,6 +2395,7 @@ function renderGate(msg=''){
       <label>Mot de passe<input class="in" id="g-pw" type="password" autocomplete="current-password" required></label>
       <div id="g-msg" class="gmsg" role="alert">${esc(msg||(hasCrypto?'':'Ce navigateur ne permet pas la connexion sécurisée. Ouvrez le fichier avec Chrome, Edge, Firefox ou Safari récent.'))}</div>
       <button class="btn primary" type="submit">Se connecter</button>
+      <button class="btn small" type="button" data-act="forgotPw">Mot de passe oublié ?</button>
     </form></div>`;
   const u=$('g-user');if(u)u.focus();
 }
@@ -2536,14 +2574,15 @@ document.addEventListener('submit',async e=>{
     me=u.pseudo;addLog('Connexion');save();enter();return;
   }
   if(f.id==='f-addmember'){
-    const name=$('am-name').value.trim(),pw=$('am-pw').value,msg=t=>{$('am-msg').textContent=t};
+    const name=$('am-name').value.trim(),pw=$('am-pw').value,mail=$('am-mail').value.trim(),msg=t=>{$('am-msg').textContent=t};
     if(name.length<2)return msg('Le nom doit faire au moins 2 caractères.');
     if(state.members.length>=6)return msg('6 membres au maximum.');
     if(state.members.some(m=>m.name.toLowerCase()===name.toLowerCase())||state.users.some(u=>u.pseudo.toLowerCase()===name.toLowerCase()))return msg('Ce nom existe déjà.');
     if(pw.length<4)return msg('Le mot de passe doit faire au moins 4 caractères.');
+    if(!MAIL_RE.test(mail))return msg('Saisissez une adresse e-mail valide.');
     const id=uid();
     state.members.push(newMember(id,name));state.suivi[id]=Array(12).fill('');
-    state.users.push(await mkUser(name,pw,id,me));
+    state.users.push(await mkUser(name,pw,id,me,mail));
     addLog(`Ajout du membre « ${name} » et de son profil de connexion`);save();renderAll();return;
   }
   if(f.id==='f-cloud'){
@@ -2560,17 +2599,32 @@ document.addEventListener('submit',async e=>{
     if(pw.length<4)return msg('Le mot de passe doit faire au moins 4 caractères.');
     const u=state.users.find(x=>x.pseudo===me);if(!u)return;
     u.salt=newSalt();u.hash=await pbkdf2(pw,u.salt);
-    addLog('Changement de son mot de passe');save();$('u-pw2').value='';msg('Mot de passe modifié.');checkDefaultPw();
+    delete u.temp;addLog('Changement de son mot de passe');save();$('u-pw2').value='';msg('Mot de passe modifié.');checkDefaultPw();
   }
 });
 
+function addMemberHtml(){
+  return `<div class="card"><h2>Ajouter un membre</h2>
+      <p class="small muted">Chaque membre a son propre profil de connexion : toute modification est inscrite à son nom dans l’historique.</p>
+      ${state.members.length<6?`<form id="f-addmember" class="uform" style="margin-top:12px;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));align-items:end">
+        <label>Nouveau membre<input class="in" id="am-name" required maxlength="30" autocomplete="off"></label>
+        <label>Mot de passe de son profil<input class="in" id="am-pw" type="password" required minlength="4" autocomplete="new-password"></label>
+        <label>E-mail de son profil (mot de passe oublié)<input class="in" id="am-mail" type="email" required autocomplete="off"></label>
+        <div><button class="btn primary" type="submit">Ajouter le membre</button></div></form>
+        <div id="am-msg" class="small" style="color:var(--bad);min-height:1.2em" role="alert"></div>`:'<p class="small muted">6 membres au maximum.</p>'}</div>`;
+}
+function renderProfils(){
+  if(!$profils)return;
+  if(!me){$profils.innerHTML='';return}
+  $profils.innerHTML=`<div class="stack">${profilsHtml()}${addMemberHtml()}</div>`;
+}
 function profilsHtml(){
-  const users=state.users.map(u=>`<tr><td><b>${esc(u.pseudo)}</b>${u.pseudo===me?' <span class="chip plain">vous</span>':''}</td><td>${fdt(u.created)}</td><td>${esc(u.by||'—')}</td>
+  const users=state.users.map(u=>`<tr><td><b>${esc(u.pseudo)}</b>${u.pseudo===me?' <span class="chip plain">vous</span>':''}</td><td>${fdt(u.created)}</td><td>${esc(u.by||'—')}</td><td>${esc(u.email||'—')} <button class="btn small" data-act="setMail" data-u="${esc(u.pseudo)}">${u.email?'Modifier':'Ajouter'}</button></td>
     <td>${u.pseudo!==me?`<button class="btn small" data-act="resetPw" data-u="${esc(u.pseudo)}">Remettre à ${DEFAULT_PW}</button>`:''}
       ${u.pseudo!==me&&!state.members.some(m=>m.id===u.m)?`<button class="btn small danger" data-act="delUser" data-u="${esc(u.pseudo)}">Supprimer le profil</button>`:''}</td></tr>`).join('');
   return `<div class="card"><h2>Profils</h2>
-    <p>Vous êtes connecté en tant que <b>${esc(me)}</b>. Il y a un profil par membre ; pour en ajouter un, utilisez « Ajouter un membre » dans Revenus N-1.</p>
-    <div class="tw"><table><thead><tr><th>Profil</th><th>Créé le</th><th>Créé par</th><th></th></tr></thead><tbody>${users}</tbody></table></div>
+    <p>Vous êtes connecté en tant que <b>${esc(me)}</b>. Il y a un profil par membre ; pour en ajouter un, utilisez « Ajouter un membre » plus bas.</p>
+    <div class="tw"><table><thead><tr><th>Profil</th><th>Créé le</th><th>Créé par</th><th>E-mail</th><th></th></tr></thead><tbody>${users}</tbody></table></div>
     <form id="f-pw" class="uform" style="margin-top:14px;max-width:360px"><h3>Changer mon mot de passe</h3>
       <label>Nouveau mot de passe (4 caractères minimum)<input class="in" id="u-pw2" type="password" autocomplete="new-password" required minlength="4"></label>
       <div><button class="btn primary" type="submit">Modifier</button> <span id="u-msg2" class="small" style="color:var(--ok)" role="status"></span></div></form>
@@ -2583,21 +2637,29 @@ document.addEventListener('click',e=>{
   const a=b.dataset.act,i=+b.dataset.i,j=+b.dataset.j,pi=+b.dataset.pi,li=+b.dataset.li;
   if(a==='revView'){revView=b.dataset.v==='next'?'next':'cur';try{sessionStorage.setItem('cf-revview',revView)}catch(e){}renderRev();refresh();return}
   if(a==='pickUser'){$('g-user').value=b.dataset.u;$('g-pw').focus();return}
+  if(a==='forgotPw'){forgotPw();return}
+  if(a==='forgotFamily'){forgotFamily();return}
   if(a==='histAll'){histAll=true;renderHist();return}
   if(a==='verRestore'){restoreVersion(b.dataset.v,b.dataset.m);return}
   if(a==='logout'){doLogout();return}
   if(!me)return;
-  if(a==='goPw'){showTab('hist');setTimeout(()=>{const x=$('u-pw2');x&&x.focus()},50);return}
+  if(a==='setMail'){
+    const pu=b.dataset.u,u=state.users.find(x=>x.pseudo===pu);if(!u)return;
+    const v=prompt('Adresse e-mail du profil « '+pu+' » (laisser vide pour la retirer)',u.email||'');if(v===null)return;
+    const mail=v.trim();if(mail&&!MAIL_RE.test(mail)){alert('Adresse e-mail invalide.');return}
+    u.email=mail;addLog(mail?`E-mail du profil « ${pu} » enregistré`:`E-mail du profil « ${pu} » retiré`);save();renderProfils();return;
+  }
+  if(a==='goPw'){showTab('profils');setTimeout(()=>{const x=$('u-pw2');x&&x.focus()},50);return}
   if(a==='delUser'){
     const pu=b.dataset.u,u=state.users.find(x=>x.pseudo===pu);
     if(!u||u.pseudo===me||state.members.some(m=>m.id===u.m))return;
     if(!confirm(`Supprimer le profil « ${pu} » ? Ce profil n\u2019est lié à aucun membre.`))return;
-    state.users=state.users.filter(x=>x!==u);addLog(`Suppression du profil « ${pu} »`);save();renderHist();return;
+    state.users=state.users.filter(x=>x!==u);addLog(`Suppression du profil « ${pu} »`);save();renderProfils();return;
   }
   if(a==='resetPw'){
     const pu=b.dataset.u;if(!confirm(`Remettre le mot de passe de ${pu} à ${DEFAULT_PW} ?`))return;
     const u=state.users.find(x=>x.pseudo===pu);if(!u)return;
-    (async()=>{u.salt=newSalt();u.hash=await pbkdf2(DEFAULT_PW,u.salt);addLog(`Mot de passe de « ${pu} » remis à la valeur par défaut`);save();renderHist()})();return;
+    (async()=>{u.salt=newSalt();u.hash=await pbkdf2(DEFAULT_PW,u.salt);delete u.temp;addLog(`Mot de passe de « ${pu} » remis à la valeur par défaut`);save();renderProfils()})();return;
   }
   const nm=()=>state.members[i]&&state.members[i].name;
   const A={
@@ -2715,6 +2777,7 @@ async function firebaseApi(cfg){
     user:()=>new Promise(res=>{const u=Au.onAuthStateChanged(auth,x=>{u();res(x)})}),
     signIn:(e,p)=>Au.signInWithEmailAndPassword(auth,e,p),
     signOut:()=>Au.signOut(auth),
+    sendReset:e=>Au.sendPasswordResetEmail(auth,e),
     read:async()=>{const sn=await F.getDoc(ref);return sn.exists()?sn.data():null},
     write:(exp,payload)=>F.runTransaction(db,async tx=>{const sn=await tx.get(ref);const r=sn.exists()?(sn.data().rev||0):0;
       if(r!==exp){const er=new Error('conflict');er.conflict=true;er.remote=sn.exists()?sn.data():null;throw er}
@@ -2742,6 +2805,7 @@ function cloudInd(){
   const k=!cloud.cfg?'off':cloud.status==='ok'&&cloud.dirty?'wait':cloud.status;
   const v=m[k]||m.off;if(cloud.flash){el.hidden=false;el.textContent=cloud.flash;el.title='';}else{el.hidden=!v[0];el.textContent=v[0];el.title=v[1]}
   if(typeof curTab!=='undefined'&&curTab==='hist'&&me&&!document.querySelector('#f-cloud :focus'))renderHist();
+  if(typeof curTab!=='undefined'&&curTab==='profils'&&me&&!['am-name','am-pw','am-mail','u-pw2'].some(id=>($(id)||{}).value))renderProfils();
 }
 function cloudMark(j){
   if(!cloud.ok)return;
